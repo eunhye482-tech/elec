@@ -140,7 +140,8 @@ function renderPage() {
   const entry = entries.get(route);
   const selectedSubject = allSubjects.find(s => s.id === route || (route === "curriculum" && s.id === "circuit"));
   const current = entry?.subject ?? chapter?.subject ?? selectedSubject;
-  if (entry) reading.innerHTML = topicPage(entry);
+  if (Object.hasOwn(circuitExams, route)) renderCircuitExam(reading, route);
+  else if (entry) reading.innerHTML = topicPage(entry);
   else if (chapter) reading.innerHTML = chapterPage(chapter);
   else if (selectedSubject) reading.innerHTML = subjectPage(selectedSubject);
   else if (route === "subjects") reading.innerHTML = subjectDirectory();

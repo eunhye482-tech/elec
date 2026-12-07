@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="circuit-course.js"></script>
   <script defer src="engineering-course.js"></script>
+  <script defer src="circuit-exam-bank.js"></script>
+  <script defer src="circuit-exams.js"></script>
   <script defer src="circuit-study.js"></script>
 </head>
 <body>
@@ -20,7 +22,13 @@
     </nav>
   </aside>
   <main>
-    <header><span>전기기사 · 전기산업기사 개념서</span><a href="#subjects">과목 선택</a></header>
+    <header>
+      <a href="#subjects">과목 선택</a>
+      <nav class="header-links" aria-label="회로이론 기출 바로가기">
+        <a class="button" href="#exam-written">필기 기출 풀기</a>
+        <a class="button" href="#exam-practical">실기 기출 풀기</a>
+      </nav>
+    </header>
     <article id="reading" tabindex="-1"></article>
     <footer><a href="https://elec.inup.co.kr/book/book_view.jsp?id=1000052">참고한 교재 목차</a><a href="https://www.q-net.or.kr/crf005.do?id=crf00503s02&jmCd=1150">큐넷 전기기사 출제기준</a><a href="https://kec.kea.kr/sub_tech/regulation_all.php">KEC 공식 공고</a></footer>
   </main>

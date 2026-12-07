@@ -24,4 +24,6 @@ main{min-width:0}header{min-height:56px;display:flex;gap:12px;justify-content:sp
 .exam-feedback strong { color: var(--green); }
 .exam-feedback.exam-wrong strong { color: #a31e18; }
 .exam-card [hidden] { display: none; }
+.header-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.header-links .button { padding: 5px 10px; }
 #subject-nav{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}#subject-nav .nav-link{font-weight:700}.nav-link[aria-current=location]{background:#e7f1ea;color:var(--green);font-weight:700}.source-note{border-left:3px solid var(--green);padding:9px 12px;background:#eaf3ec}.cover+.reading-section .chapter-card h2{margin-top:0}@media(max-width:760px){#subject-nav{display:flex;overflow:visible;margin:0;padding:0;border:0}}
