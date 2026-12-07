@@ -1,8 +1,8 @@
 const reading = document.querySelector("#reading");
 const chapterNav = document.querySelector("#chapter-nav");
-const chapterId = chapter => `chapter-${chapter.number}`;
-const topicEntries = circuitChapters.flatMap(chapter => chapter.topics.map(topic => ({ chapter, topic })));
-const topicIds = new Map(topicEntries.map(entry => [entry.topic.id, entry]));
+
+
+
 const aliases = new Map([
   ["top", "overview"], ["flashlight", "voltage-current"], ["bill", "electric-bill"],
   ["calculator", "electric-bill"], ["quiz", "electric-bill"]
@@ -51,61 +51,110 @@ function billSection() {
   </section>`;
 }
 
-function contents() {
-  return `<span class="eyebrow">회로이론</span><h1>전체 목차</h1><p class="lead">각 장의 사례로 시작해서 소제목별 원리로 들어가.</p>
-  <div class="contents-grid">${circuitChapters.map(chapter =>
-    `<section><a class="chapter-card" href="#${chapterId(chapter)}"><small>${chapter.number}장</small><h2>${chapter.title}</h2><p>${chapter.introduction}</p></a></section>`).join("")}</div>`;
+const circuitSubject = {
+  id: "circuit",
+  title: "회로이론",
+  description: "집의 전기에서 출발해 직류·교류·3상·회로망을 이해하고, 기사 심화에서 불평형과 과도응답까지 연결해.",
+  chapters: circuitChapters
+};
+const allSubjects = [circuitSubject, ...engineeringSubjects];
+const chapterId = chapter => chapter.route ?? `chapter-${chapter.number}`;
+const chaptersById = new Map(allSubjects.flatMap(subject =>
+  subject.chapters.map(chapter => [chapterId(chapter), { subject, chapter }])
+));
+const entries = new Map(allSubjects.flatMap(subject => subject.chapters.flatMap(chapter =>
+  chapter.topics.map((topic, index) => [topic.id, { subject, chapter, topic, index }])
+)));
+
+function sectionLinks(subject) {
+  return subject.chapters.map(chapter =>
+    `<section><a class="chapter-card" href="#${chapterId(chapter)}"><small>${chapter.number}장</small><h2>${chapter.title}</h2><p>${chapter.introduction}</p></a></section>`
+  ).join("");
 }
 
-function chapterPage(chapter) {
-  const first = chapter.topics[0];
-  return `<span class="eyebrow">${chapter.number}장 · ${chapter.title}</span>
-    <h1>${chapter.introduction}</h1>
-    <div class="chapter-prose">${chapter.paragraphs.map(paragraph => `<p>${paragraph}</p>`).join("")}</div>
+function subjectCards() {
+  return allSubjects.filter(s => s.id !== "advanced").map(subject => {
+    const id = subject.id === "circuit" ? "curriculum" : subject.id;
+    return `<section><a class="chapter-card" href="#${id}"><h2>${subject.title}</h2><p>${subject.description}</p></a></section>`;
+  }).join("");
+}
+
+function subjectDirectory() {
+  return `<div class="cover"><span class="eyebrow">전기 첫걸음</span><h1>전기기사 개념서</h1>
+    <p class="lead">집의 콘센트에서 시작해 모터, 발전소, 배전반까지. 실제 장비의 동작을 먼저 읽고 공식으로 연결해.</p>
+    <a class="button" href="#overview">기초부터 읽기</a></div>
+    <section class="reading-section"><h2>과목 선택</h2>
+    <p>전기기사 필기는 5과목이야. 회로이론과 제어공학은 같은 시험 과목이지만 읽기 편하도록 따로 열 수 있어.</p>
+    <div class="contents-grid">${subjectCards()}</div></section>`;
+}
+
+function subjectPage(subject) {
+  const advancedLink = subject.id === "circuit"
+    ? '<p><a class="button" href="#advanced">회로이론 기사 심화</a> <a href="#control">제어공학</a></p>'
+    : "";
+  const kecSource = subject.id === "kec"
+    ? '<p class="source-note">시험에서 쓰는 조항과 수치는 시험일에 적용되는 공고를 확인해. <a href="https://kec.kea.kr/sub_tech/regulation_all.php">KEC 공식 공고</a> · <a href="https://kec.kea.kr/sub_tech/regulation_book.php">KEC 핸드북</a></p>'
+    : "";
+  return `<a class="eyebrow" href="#subjects">과목 선택</a><h1>${subject.title}</h1><p class="lead">${subject.description}</p>
+    ${advancedLink}${kecSource}<div class="contents-grid">${sectionLinks(subject)}</div>`;
+}
+
+function chapterPage({subject, chapter}) {
+  const subjectRoute = subject.id === "circuit" ? "curriculum" : subject.id;
+  const extension = subject.id === "circuit" ? circuitChapterExtensions[chapter.number - 1] : null;
+  const deepDive = extension
+    ? `<section class="reading-section"><h2>${extension[0]}</h2><p>${extension[1]}</p></section>`
+    : "";
+  return `<a class="eyebrow" href="#${subjectRoute}">${subject.title}</a>
+    <p class="eyebrow">${chapter.number}장 · ${chapter.title}</p><h1>${chapter.introduction}</h1>
+    <div class="chapter-prose">${chapter.paragraphs.map(p => `<p>${p}</p>`).join("")}</div>${deepDive}
     <section class="reading-section"><h2>이 장에서 배우는 개념</h2><ol class="topic-list">${chapter.topics.map(topic =>
-      `<li><a href="#${topic.id}">${topic.title}</a></li>`).join("")}</ol></section>
-    <div class="pager"><a class="button" href="#${first.id}">${first.title} 읽기</a><a href="#curriculum">전체 목차</a></div>`;
+       `<li><a href="#${topic.id}">${topic.title}</a></li>`).join("")}</ol></section>
+    <div class="pager"><a class="button" href="#${chapter.topics[0].id}">${chapter.topics[0].title} 읽기</a><a href="#${subjectRoute}">과목 목차</a></div>`;
 }
 
-function topicPage({chapter, topic}) {
-  const index = topicEntries.findIndex(entry => entry.topic.id === topic.id);
-  const previous = topicEntries[index - 1];
-  const next = topicEntries[index + 1];
-  const previousId = previous?.chapter === chapter ? previous.topic.id : chapterId(chapter);
-  const nextId = next && (next.chapter === chapter ? next.topic.id : chapterId(next.chapter));
-
-  return `<a class="eyebrow chapter-back" href="#${chapterId(chapter)}">${chapter.number}장 · ${chapter.title}</a>
+function topicPage({subject, chapter, topic, index}) {
+  const prior = chapter.topics[index - 1];
+  const next = chapter.topics[index + 1];
+  const nextChapter = subject.chapters[chapter.number];
+  const destination = next ? [next.id, next.title] : nextChapter ? [chapterId(nextChapter), nextChapter.title] : null;
+  const subjectRoute = subject.id === "circuit" ? "curriculum" : subject.id;
+  return `<a class="eyebrow chapter-back" href="#${chapterId(chapter)}">${subject.title} · ${chapter.number}장 ${chapter.title}</a>
     <h1>${topic.title}</h1><p class="lead">${topic.scene}</p>
     <section class="reading-section"><h2>어떤 원리일까</h2><p>${topic.concept}</p><div class="formula">${topic.formula}</div></section>
     <section class="reading-section"><h2>현장에서 이렇게 읽어</h2><p>${topic.application}</p></section>
-    <div class="pager"><a href="#${previousId}">이전 읽기</a><a href="#${chapterId(chapter)}">이 장 목차</a>
-    ${next ? `<a class="button" href="#${nextId}">다음 · ${next.chapter === chapter ? next.topic.title : next.chapter.title}</a>` : '<a class="button" href="#curriculum">전체 목차</a>'}</div>`;
+    <div class="pager"><a href="#${prior?.id ?? chapterId(chapter)}">이전 읽기</a><a href="#${chapterId(chapter)}">이 장 목차</a>
+    ${destination ? `<a class="button" href="#${destination[0]}">다음 · ${destination[1]}</a>` : `<a class="button" href="#${subjectRoute}">과목 목차</a>`}</div>`;
 }
 
-chapterNav.innerHTML = circuitChapters.map(chapter =>
-  `<a class="nav-link" href="#${chapterId(chapter)}"><span>${chapter.number}장</span> ${chapter.title}</a>`
+const subjectNav = document.querySelector("#subject-nav");
+subjectNav.innerHTML = allSubjects.map(s =>
+  `<a class="nav-link" data-subject="${s.id}" href="#${s.id === "circuit" ? "curriculum" : s.id}">${s.title}</a>`
 ).join("");
 
 function renderPage() {
   const hash = location.hash.slice(1);
-  const route = aliases.get(hash) || hash;
-  const chapter = circuitChapters.find(item => chapterId(item) === route);
-  const entry = topicIds.get(route);
-  const current = entry?.chapter ?? chapter;
-  let navTarget = "overview";
-  if (entry) {
-    reading.innerHTML = topicPage(entry);
-  } else if (chapter) {
-    reading.innerHTML = chapterPage(chapter);
-  } else if (route === "curriculum") {
-    reading.innerHTML = contents();
-    navTarget = route;
-  } else {
-    reading.innerHTML = intro();
-  }
-  if (current) navTarget = chapterId(current);
+  if (hash === "reading") return;
+  const route = aliases.get(hash) || hash || "subjects";
+  const chapter = chaptersById.get(route);
+  const entry = entries.get(route);
+  const selectedSubject = allSubjects.find(s => s.id === route || (route === "curriculum" && s.id === "circuit"));
+  const current = entry?.subject ?? chapter?.subject ?? selectedSubject;
+  if (entry) reading.innerHTML = topicPage(entry);
+  else if (chapter) reading.innerHTML = chapterPage(chapter);
+  else if (selectedSubject) reading.innerHTML = subjectPage(selectedSubject);
+  else if (route === "subjects") reading.innerHTML = subjectDirectory();
+  else reading.innerHTML = intro();
+
+  chapterNav.innerHTML = current ? current.chapters.map(item =>
+    `<a class="nav-link" href="#${chapterId(item)}"><span>${item.number}장</span> ${item.title}</a>`
+  ).join("") : "";
+  const activeChapter = entry?.chapter ?? chapter?.chapter;
   document.querySelectorAll(".nav-link").forEach(link => {
-    if (link.hash === `#${navTarget}`) link.setAttribute("aria-current", "page");
+    const active = link.hash === `#${route}` ||
+      (current && link.dataset.subject === current.id) ||
+      (activeChapter && link.hash === `#${chapterId(activeChapter)}`);
+    if (active) link.setAttribute("aria-current", link.hash === `#${route}` ? "page" : "location");
     else link.removeAttribute("aria-current");
   });
   if (route === "electric-bill") {
